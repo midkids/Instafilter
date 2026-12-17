@@ -7,17 +7,38 @@
 // How property wrappers become structs
 // Responding to state changes using onChange()
 // Showing multiple options with confirmationDialog()
-// Test github connection
+// Integrating Core Image with SwiftUI
+// Test github connection on mac mini
+
+// Added these imports to allow us to use CoreImage
+import CoreImage
+import CoreImage.CIFilterBuiltins
 
 import SwiftUI
 
-struct ContentView: View {
+// struct ContentView: View {
 /*
+    // @State is a property wrapper
+    // and it creates a State struct behind the scenes
+    // Shift + cmd + o = open quickly
+    // With open quickly, you can bring up documentation on
+    // anything, including protocols, views, modifiers, structs et al
+    // In this case, we typed in State
+    // With this, we see that our value in the struct is non-mutating
+    // SwiftUI is given a new value that can be modified
+    // The stuct itself never changes
+    // So, the didSet below is watching the State struct for
+    // changes, which is never does
+    // The slider bypasses the setter and adjusts the value directly
+    // Whereas the button goes through the non-mutating setter
+    // rather than the non-mutating value and therefore
+    // will trigger the didSet property observe
+ 
     @State private var blurAmount = 0.0 {
         // Problem: this print statement is not activated
         // by changing the slider, but it is activated
         // by the pressing of the randcom blur button
-        // to fix this, we have to use the .onChange modifier
+        // To fix this, we have to use the .onChange modifier
         // which tells SwiftUI to run a function of our
         // choosing whenever a particular value changes
         // SwiftUI will pass in both old and new values
@@ -50,7 +71,8 @@ struct ContentView: View {
         }
     }
  */
-    
+
+/*
     // The confirmation dialog which is an alternative to alert
     // that is great when you want to show many options
     // Confirmation dialog's slide up from the bottom and can
@@ -70,7 +92,7 @@ struct ContentView: View {
         Button("Hello World!") {
             showingConfirmation.toggle()
         }
-        // These hard-coded values are intentional because
+        // These hard-coded values are intentional
         //
         .frame(width: 300, height: 300)
         .background(backgroundColor)
@@ -83,13 +105,14 @@ struct ContentView: View {
         //    provided inside it
         //    usually as a trailing closure
         // IMPORTANT: You do not have to have a cancel button
-        // a the last button, but you should to make that a clear
-        // option for the user
+        // as the last button, but you should have a cancel button
+        // to make that a clear option for the user
         .confirmationDialog("Change background", isPresented: $showingConfirmation) {
             Button("Red") { backgroundColor = .red }
             Button("Green") { backgroundColor = .green }
             Button("Blue") { backgroundColor = .blue}
             // This cancel button that includes the cancel role
+            // is shown in the training video, but it
             // does not work.
             // SwiftUI presents the confirmation dialog as a popover
             // and omits the .cancel button because tapping outside
@@ -108,6 +131,95 @@ struct ContentView: View {
         }
     }
 }
+ */
+
+struct ContentView: View {
+    // An image is a SwiftUI view
+    // Which means it is something we can position and size
+    // inside our SwiftUI hierarchy
+    // However, it ultimately is something that gets displayed
+    
+    // SwiftUI image cannot apply filters like CoreImage (UIKIt)
+    // Apple gives us three other image types to work with
+    // and you must use all three if you want to work with CoreImage
+    // 1. UIImage - can work with a variety of image types (png, animations)
+    //    It is the standard image type for UIKIt
+    // 2. CGImage - the CG means it comes from CoreGraphics
+    //    It is simpler than UIImage, it is just a two-dimensional
+    //    array of pixels
+    // 3. CIImage - the CI means it comes from CoreImage
+    //    It is special; it stores the information required to
+    //    produce a picture; it is an image recipe rather than
+    //    actual pixels you can put on a screen
+    // IMPORTANT: These three image types are pure data
+    //    They hold image information
+    //    We cannot place them into a SwiftUI view hierarchy
+    //    We can manipulate them freely, then present the results
+    //    in a SwiftUI view
+    //    They work great for manipulating the image data
+    //    before showing them on a screen
+   
+    @State private var image: Image?
+    var body: some View {
+        VStack {
+            // By default this image is nil
+            // and therefore it won't trigger the on appear modifier
+            // But putting it in a VStack, it will trigger
+            // the onAppear modifier
+            // This is an optional image
+            image?
+                .resizable()
+                .scaledToFit()
+        }
+        .onAppear(perform: loadImage)
+    }
+    func loadImage() {
+        // Image handles loading images from our Asset Catalog
+        // nimage = Image(.example)
+        // Here we change the load image to create a UIImage
+        // from our example image
+        // Then we will manipulate it using CoreImage
+        let inputImage = UIImage(resource: .example)
+        // Here we put that UIImage into a CIImage
+        let beginImage = CIImage(image: inputImage)
+        
+        // Here we make a core image context and a
+        // core image filter
+        // For this example, we will use a very simple
+        // Sepia tone filter
+        // The effect runs from 0 (no sepia tone effect)
+        // to 1 (full sepia tone effect)
+        let context = CIContext()
+        let currentFilter = CIFilter.sepiaTone()
+        currentFilter.inputImage = beginImage
+        currentFilter.intensity = 1
+        
+        // Now we will convert output of our filter
+        // to a SwiftUI Image that we can display in our view
+        // The easiest thing to do is:
+        // 1. read the image from our output filter
+        //    which will be another CIIMage
+        //    This might fail, so it will return an optional
+        // 2. ask our context to convert a CGImage
+        //    from that output image
+        //    This might fail, and so returns an optional
+        // 3. convert the CIImage into a UIImage
+        // 4. and finally convert a UIImage into a SwiftUI Image
+        
+        // Step 1
+        guard let outputImage = currentFilter.outputImage else {return}
+        // Step 2
+        // outputImage.extent tells it to use the entire image
+        guard let cgImage = context.createCGImage(outputImage, from: outputImage.extent) else {return}
+        // Step 3
+        let uiImage = UIImage(cgImage: cgImage)
+        // Step 4
+        image = Image(uiImage: uiImage)
+        
+    }
+}
+    
+
 
 #Preview {
     ContentView()
