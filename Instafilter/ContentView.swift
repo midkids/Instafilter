@@ -8,11 +8,15 @@
 // Responding to state changes using onChange()
 // Showing multiple options with confirmationDialog()
 // Integrating Core Image with SwiftUI
-// Test github connection on mac mini
+// Showing empty states with ContentUnavailableView
+// Loading photos from the user's photo library
 
 // Added these imports to allow us to use CoreImage
 import CoreImage
 import CoreImage.CIFilterBuiltins
+
+// Added this import to use photo picker
+import PhotosUI
 
 import SwiftUI
 
@@ -133,6 +137,7 @@ import SwiftUI
 }
  */
 
+/*
 struct ContentView: View {
     // An image is a SwiftUI view
     // Which means it is something we can position and size
@@ -189,10 +194,33 @@ struct ContentView: View {
         // Sepia tone filter
         // The effect runs from 0 (no sepia tone effect)
         // to 1 (full sepia tone effect)
+        // IMPORTANT: There are MANY other filter available
+        // Here we try pixellate and twirlDistortion
         let context = CIContext()
-        let currentFilter = CIFilter.sepiaTone()
+        // let currentFilter = CIFilter.sepiaTone()
+        // let currentFilter = CIFilter.pixellate()
+        
+        let currentFilter = CIFilter.twirlDistortion()
+        
         currentFilter.inputImage = beginImage
-        currentFilter.intensity = 1
+        let amount = 1.0
+        // We can read the input keys for our current filter
+        let inputKeys = currentFilter.inputKeys
+        // And then we will use these keys to adjust the
+        // various inputs
+        // If this filter supports intensity or scale
+        // change it to our amount variable value
+        // currentFilter.intensity = 1
+        // currentFilter.scale = 5
+        if inputKeys.contains(kCIInputIntensityKey) {
+            currentFilter.setValue(amount, forKey: kCIInputIntensityKey)
+        }
+        if inputKeys.contains(kCIInputScaleKey) {
+            currentFilter.setValue(amount * 200, forKey: kCIInputScaleKey)
+        }
+        
+        currentFilter.radius = 400
+        currentFilter.center = CGPoint(x: inputImage.size.width / 2, y: inputImage.size.height / 2)
         
         // Now we will convert output of our filter
         // to a SwiftUI Image that we can display in our view
@@ -218,7 +246,63 @@ struct ContentView: View {
         
     }
 }
+ */
+
+/*
+// You can use the ContentUnvailable when your app starts
+// It it much better than showing a blank screen
+struct ContentView: View {
+    var body: some View {
+        // ContentUnavailableView("No snippets", systemImage: "swift", description: Text("You don't have any saved snippets yet"))
+        ContentUnavailableView {
+            Label("No snippets", systemImage: "swift")
+        } description: {
+            Text("You don't have any saved snippets yet.")
+        } actions: {
+            Button("Create snippet") {
+                // more code here
+            }
+            .buttonStyle(.borderedProminent)
+        }
+    }
+}
+ */
+
+
+// SwiftUI's photo picker view provides us with a simple ways to
+// import one or more pictures from our user's photo library
+// To avoid performance problems, this capability is given to us
+// via a special type called photo pickers item which you can then
+// load asynchronously into a SwiftUI image view
+// This process consists of five steps:
+// 1. Add import PhotosUI
+// 2. Make two properties in ContentView
+//    one to store the photo picker item
+//    one to store the SwiftUI image view
+// 3. Add a photo pickers view somewhere in your
+//    SwiftUI view hierarchy
+//    It has to have a title to show the user as a button
+//    It has to have a binding - where to store the selection
+//    And ideally some kind of filter to indicate what kind
+//    of data you want to load - in this case, we will use images
+//    which includes live photos, regular photos, and more
+
+struct ContentView: View {
+    // This variable points to the photo library object
+    // It must be optional because there is no
+    // photo picker item slection by default
+    @State private var pickerItem: PhotosPickerItem?
     
+    // This variable holds the loaded image data
+    // It must be optional because there is no default image
+    @State private var selectedImage: Image?
+    
+    var body: some View {
+        VStack {
+            PhotosPicker("Select a picture", selection: pickerItem, matching: .images)
+        }
+    }
+}
 
 
 #Preview {
