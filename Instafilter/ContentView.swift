@@ -286,6 +286,13 @@ struct ContentView: View {
 //    And ideally some kind of filter to indicate what kind
 //    of data you want to load - in this case, we will use images
 //    which includes live photos, regular photos, and more
+// 4. Watch the picker item for changes; when it changes, it
+//    means the user has chosen a picture from the library
+//    to import
+// 5. We call a methods on our picker item called load
+//    transferable type; it copys the image from the photo
+//    library into our SwiftUI code, making it ready to
+//    display on the screen
 
 struct ContentView: View {
     // This variable points to the photo library object
@@ -293,13 +300,62 @@ struct ContentView: View {
     // photo picker item slection by default
     @State private var pickerItem: PhotosPickerItem?
     
+    // To handle more than one selected picture,
+    // Create an empty array of photo picker items
+    @State private var pickerItems = [PhotosPickerItem]()
+    
     // This variable holds the loaded image data
     // It must be optional because there is no default image
     @State private var selectedImage: Image?
     
+    // To handle more than one selected picture,
+    // Create an empty array of images
+    @State private var selectedImages = [Image]()
+    
     var body: some View {
         VStack {
-            PhotosPicker("Select a picture", selection: pickerItem, matching: .images)
+            // Need matching to limit our selections to only images
+            // PhotosPicker("Select a picture", selection: $pickerItem, matching: .images)
+            //selectedImage?
+            //    .resizable()
+            //    .scaledToFit()
+            
+            // More than one photo, but limited to three
+            PhotosPicker(selection: $pickerItems, maxSelectionCount: 3, matching: .images) {
+                Label("Select a picture", systemImage: "photo")
+            }
+            ScrollView {
+                ForEach(0..<selectedImages.count, id: \.self) { i in
+                    selectedImages[i]
+                        .resizable()
+                        .scaledToFit()
+                }
+            }
+         
+        // For more than one picture
+        // }.onChange(of: pickerItem) {
+        }.onChange(of: pickerItems) {
+            // Start a new ansynchronous task
+            //Task {
+            //    do {
+            //        selectedImage = try await pickerItem?.loadTransferable(type: Image.self)
+            //    } catch {
+            //        print("Failed to load photo: \(error)")
+            //    }
+            
+            // For more than one image
+            Task {
+                selectedImages.removeAll()
+                for item in pickerItems {
+                    do {
+                        if let loadedImage = try await item.loadTransferable(type: Image.self) {
+                            selectedImages.append(loadedImage)
+                        }
+                    } catch {
+                        print("Failed to load photo: \(error)")
+                    }
+                }
+            }
         }
     }
 }
